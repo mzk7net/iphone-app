@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   done: { textDecorationLine: 'line-through' },
   hint: { fontSize: 13, paddingHorizontal: 20, paddingBottom: 4 },
   inputRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingVertical: 12 },
-  input: { flex: 1, minHeight: 48, borderRadius: 14, paddingHorizontal: 16, fontSize: 17 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, paddingHorizontal: 16, fontSize: 17 },
   button: { minHeight: 48, borderRadius: 14, paddingHorizontal: 20, justifyContent: 'center' },
   buttonText: { fontSize: 17, fontWeight: '600' },
 });
