@@ -95,7 +95,7 @@ async function youtube({ streamers, key, state, now, full, profile }) {
       const start = live === 'live' ? (t.actualStartTime ?? t.scheduledStartTime) : t.scheduledStartTime;
       if (!start) continue;
       const wait = Date.parse(start) - now;
-      if (live === 'upcoming' && (FREE_CHAT.test(v.snippet.title) || wait > 60 * DAY || wait < -6 * HOUR)) continue;
+      if (live === 'upcoming' && (FREE_CHAT.test(v.snippet.title.normalize('NFKC')) || wait > 60 * DAY || wait < -6 * HOUR)) continue;
       items.push({
         id: `youtube:${v.id}`,
         streamerId,

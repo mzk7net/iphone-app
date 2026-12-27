@@ -12,7 +12,7 @@ const env = { YOUTUBE_API_KEY: 'k', TWITCH_CLIENT_ID: 'i', TWITCH_CLIENT_SECRET:
 const vid = (id, live, title, t, duration = 'P0D') => ({ id, snippet: { channelId: 'UCaaa', liveBroadcastContent: live, title }, liveStreamingDetails: t, contentDetails: { duration } });
 const videos = {
   v1: vid('v1', 'upcoming', '予定', { scheduledStartTime: iso(120) }),
-  v2: vid('v2', 'upcoming', 'フリーチャット', { scheduledStartTime: iso(600) }),
+  v2: vid('v2', 'upcoming', '【𝔽𝕣𝕖𝕖 ℂ𝕙𝕒𝕥】', { scheduledStartTime: iso(600) }),
   v3: vid('v3', 'live', '生', { actualStartTime: iso(-30) }),
   v4: vid('v4', 'none', '動画', undefined, 'PT5M'),
   v5: vid('v5', 'upcoming', 'プレミア', { scheduledStartTime: iso(60) }, 'PT3M'),
