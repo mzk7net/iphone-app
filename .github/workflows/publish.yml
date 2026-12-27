@@ -1,17 +1,40 @@
-name: iPhoneへ配信
+name: 検査と配信
+# pushのたびに検査だけを行う。Expo Goへの配信は次のどれかのときだけ動く。
+#   1. GitHubのActions画面で「Run workflow」を押した
+#   2. コミットメッセージに [publish] が入っている
+#   3. リポジトリ変数 AUTO_PUBLISH が true(毎回自動で配信)
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: publish
-  cancel-in-progress: false
 jobs:
+  check:
+    name: 検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
   publish:
+    name: Expo Goへ配信
+    needs: check
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      vars.AUTO_PUBLISH == 'true' ||
+      contains(github.event.head_commit.message, '[publish]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     steps:
       - name: EXPO_TOKENの確認
         env:
@@ -31,14 +54,10 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - name: コードの検査
-        run: npx tsc --noEmit
       # 初回はExpo上にプロジェクトを作成し、2回目以降は同じslugのものに接続する
       - name: Expoプロジェクトに接続
         run: eas init --force --non-interactive
       - name: 配信
-        env:
-          MESSAGE: ${{ github.event.head_commit.message || '手動配信' }}
         run: |
           eas update --channel main --platform ios --environment production \
-            --message "$(printf '%s' "$MESSAGE" | head -n 1)" --non-interactive
+            --message "$(git log -1 --pretty=%s)" --non-interactive

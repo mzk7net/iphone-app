@@ -1,7 +1,9 @@
 # このリポジトリについて
 チャットの指示だけでiPhoneアプリを作るための土台。利用者はWindowsを使い、Macは持っていない。
 
-- `main` へのpushで `.github/workflows/publish.yml` が動き、EAS Updateで配信される。利用者はiPhoneのExpo Goで開く。
+- `main` へのpushでは検査だけが動く。Expo Goへの配信は既定で手動。利用者はiPhoneのExpo Goで開く。
+- 利用者が「配信して」と言ったときだけ、コミットメッセージに `[publish]` を付けてpushする(変更がなければ `git commit --allow-empty`)。言われていなければ付けず、変更後に配信するかどうかを尋ねる。`[publish]` は説明文などにも書かない。
+- リポジトリ変数 `AUTO_PUBLISH` が `true` なら毎回自動で配信される。切り替えは利用者が決める。
 - Expo Goに含まれるネイティブモジュールだけを使う。それ以外が必要なら、先に利用者へ伝える(有料のApple Developer Programとビルドが必要になる)。
 - `app.json` の `slug` を変えると別のExpoプロジェクトになる。同じアプリの改修では変えない。
 - `runtimeVersion` は `sdkVersion` のままにする。Expo Goは自分と同じSDKの配信しか開けない。
