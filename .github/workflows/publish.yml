@@ -1,0 +1,44 @@
+name: iPhoneへ配信
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: EXPO_TOKENの確認
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::GitHubの Settings > Secrets and variables > Actions に EXPO_TOKEN を登録してください"
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: コードの検査
+        run: npx tsc --noEmit
+      # 初回はExpo上にプロジェクトを作成し、2回目以降は同じslugのものに接続する
+      - name: Expoプロジェクトに接続
+        run: eas init --force --non-interactive
+      - name: 配信
+        env:
+          MESSAGE: ${{ github.event.head_commit.message || '手動配信' }}
+        run: |
+          eas update --channel main --platform ios --environment production \
+            --message "$(printf '%s' "$MESSAGE" | head -n 1)" --non-interactive
