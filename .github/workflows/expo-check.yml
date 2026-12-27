@@ -1,0 +1,38 @@
+name: Expoの接続確認
+# EXPO_TOKENでログインできるかだけを確かめる。配信はしない。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/expo-check.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: 接続確認
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: EXPO_TOKENの登録を確認
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN が登録されていません"
+            exit 1
+          fi
+          echo "EXPO_TOKEN は登録済みです"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      # ログは公開されるため、アカウント名は表示しない
+      - name: Expoへのログインを確認
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if npx --yes eas-cli@latest whoami > /dev/null 2>&1; then
+            echo "Expoにログインできました"
+          else
+            echo "::error::トークンでExpoにログインできません"
+            exit 1
+          fi
