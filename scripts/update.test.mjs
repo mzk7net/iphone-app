@@ -35,7 +35,7 @@ function mock(over = {}) {
     if (path.endsWith('/schedule')) {
       if (u.searchParams.get('broadcaster_id') === '2') return j({ message: 'none' }, 404);
       const s = (id, min, x = {}) => ({ id, start_time: iso(min), title: id, category: null, canceled_until: null, ...x });
-      return j({ data: { segments: [s('soon', 5), s('ok', 300), s('cancel', 400, { canceled_until: iso(500) }), s('far', 60 * 24 * 20), s('vac', 60 * 24 * 3)], vacation: { start_time: iso(60 * 24 * 2), end_time: iso(60 * 24 * 4) } } });
+      return j({ data: { segments: [s('soon', 5), s('ok', 300), s('cancel', 400, { canceled_until: iso(500) }), s('off', 310, { title: '配信お休み💤' }), s('holiday', 320, { title: '冬休み雑談' }), s('far', 60 * 24 * 20), s('vac', 60 * 24 * 3)], vacation: { start_time: iso(60 * 24 * 2), end_time: iso(60 * 24 * 4) } } });
     }
     if (path.endsWith('/current_live')) return j({ error: {} }, 404);
     if (path.endsWith('/upcoming_live_schedules')) return j({ live_schedules: [{ id: 'p', start_at: (now + 3600e3) / 1000, title: 'キャス' }] });
@@ -47,7 +47,7 @@ const go = (o = {}) => run({ streamers, env, now, delay: 0, ...o });
 test('予定と配信中をまとめ、不要なものを除く', async () => {
   mock();
   const { schedule } = await go();
-  assert.deepEqual(schedule.items.map((i) => i.id), ['youtube:v3', 'twitch:live:alpha', 'twitcasting:plan:p', 'youtube:v5', 'youtube:v1', 'twitch:ok']);
+  assert.deepEqual(schedule.items.map((i) => i.id), ['youtube:v3', 'twitch:live:alpha', 'twitcasting:plan:p', 'youtube:v5', 'youtube:v1', 'twitch:ok', 'twitch:holiday']);
   assert.equal(schedule.items.find((i) => i.id === 'youtube:v5').premiere, true);
   assert.equal(schedule.items.find((i) => i.id === 'youtube:v1').premiere, undefined);
   assert.equal(schedule.streamers[0].avatar, 'a.png');
@@ -62,7 +62,7 @@ test('1時間以内の2回目は、終わった動画と全チャンネルの確
   const second = await go({ state: JSON.parse(JSON.stringify(first.state)), previous: first.schedule, now: now + 20 * 60000 });
   assert.ok(!calls.some((c) => /playlistItems|helix\/schedule|helix\/users|upcoming_live/.test(c)));
   assert.ok(!calls.find((c) => c.includes('/videos')).includes('v4'));
-  assert.equal(second.schedule.items.filter((i) => i.status === 'upcoming').length, 4);
+  assert.equal(second.schedule.items.filter((i) => i.status === 'upcoming').length, 5);
   calls = [];
   await go({ state: second.state, previous: second.schedule, now: now + 60 * 60000 });
   assert.ok(calls.some((c) => c.includes('playlistItems')));

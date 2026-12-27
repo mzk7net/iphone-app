@@ -11,6 +11,9 @@ const FULL_INTERVAL = 55 * MIN; // YouTubeの1日の上限(10,000)に収める�
 const PROFILE_INTERVAL = 23 * HOUR;
 const FREE_CHAT = /フリーチャット|ふりーちゃっと|free\s*chat|フリチャ|スケジュール置き場/i;
 
+// 休みの告知だけの予定。「冬休み雑談」のような普通の配信は残す
+const DAY_OFF = /^\P{L}*(配信)?(は)?(お休み|休み|おやすみ|休配信日?|off)\P{L}*$/iu;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chunk = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 
@@ -182,7 +185,7 @@ async function twitch({ streamers, clientId, clientSecret, state, now, full, pro
       const vac = res?.data?.vacation;
       for (const s of res?.data?.segments ?? []) {
         const at = Date.parse(s.start_time);
-        if (s.canceled_until || at > now + 14 * DAY) continue;
+        if (s.canceled_until || at > now + 14 * DAY || DAY_OFF.test((s.title ?? '').normalize('NFKC'))) continue;
         if (vac && at >= Date.parse(vac.start_time) && at < Date.parse(vac.end_time)) continue;
         planned.push({
           id: `twitch:${s.id}`,
