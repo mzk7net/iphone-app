@@ -1,0 +1,57 @@
+name: 配信予定の更新
+# 約20分ごとに予定を集め、data ブランチへ置く。アプリはそのファイルを読む。
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [data/streamers.json, scripts/update.mjs, .github/workflows/update.yml]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    name: 更新
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: 前回のデータを読み込む
+        run: |
+          mkdir -p out
+          if git fetch --depth 1 origin data 2>/dev/null; then
+            git show FETCH_HEAD:schedule.json > out/schedule.json || rm -f out/schedule.json
+            git show FETCH_HEAD:state.json > out/state.json || rm -f out/state.json
+          fi
+      - name: 予定を集める
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          TWITCASTING_CLIENT_ID: ${{ secrets.TWITCASTING_CLIENT_ID }}
+          TWITCASTING_CLIENT_SECRET: ${{ secrets.TWITCASTING_CLIENT_SECRET }}
+        run: node scripts/update.mjs out
+      - name: data ブランチへ保存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add schedule.json state.json
+          git commit -qm '配信予定を更新'
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+      # 60日間変更のないリポジトリでは定期実行が止まるため、有効な状態を保つ
+      - name: 定期実行を維持
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/enable"

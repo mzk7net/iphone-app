@@ -36,10 +36,15 @@ jobs:
       group: publish
       cancel-in-progress: false
     steps:
-      - name: EXPO_TOKENの確認
+      - name: 設定の確認
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          IS_PRIVATE: ${{ github.event.repository.private }}
         run: |
+          if [ "$IS_PRIVATE" = "true" ]; then
+            echo "::error::アプリが予定データを読めるよう、リポジトリを公開(Public)にしてください"
+            exit 1
+          fi
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::error::GitHubの Settings > Secrets and variables > Actions に EXPO_TOKEN を登録してください"
             exit 1
@@ -54,6 +59,9 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
+      - name: 予定データの取得先を設定
+        run: |
+          echo "{ \"dataUrl\": \"https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/data/schedule.json\" }" > src/config.json
       # 初回はExpo上にプロジェクトを作成し、2回目以降は同じslugのものに接続する
       - name: Expoプロジェクトに接続
         run: eas init --force --non-interactive

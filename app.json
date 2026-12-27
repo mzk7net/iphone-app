@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "アイデア帳",
+    "name": "配信スケジュール",
     "slug": "iphone-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,6 +23,13 @@
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
+    },
+    "scheme": "stream-schedule",
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
